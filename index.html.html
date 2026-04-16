@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Todo Task Card</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+ 
+:root {
+  --bg:            #0c0e14;
+  --surface:       #13161e;
+  --surface-2:     #1a1e2a;
+  --surface-3:     #222636;
+  --border:        rgba(255,255,255,0.07);
+  --border-active: rgba(255,255,255,0.15);
+  --txt-1:         #eef0f6;
+  --txt-2:         #7f8a9e;
+  --txt-3:         #454f61;
+  --accent:        #5b7fff;
+  --accent-glow:   rgba(91,127,255,0.20);
+  --accent-2:      #f97316;
+  --green:         #20c997;
+  --red:           #f44061;
+  --yellow:        #f5c542;
+  --radius-card:   20px;
+  --radius-badge:  999px;
+  --radius-btn:    10px;
+  --shadow-card:   0 12px 48px rgba(0,0,0,0.55), 0 0 0 1px rgba(91,127,255,0.07);
+  --ease:          cubic-bezier(0.4,0,0.2,1);
+  --dur:           0.2s;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0,0,0,0);
+  white-space: nowrap;
+  border: 0;
+}
+
+html { font-size: 16px; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(91,127,255,0.12), transparent),
+    linear-gradient(rgba(91,127,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91,127,255,0.025) 1px, transparent 1px);
+  background-size: auto, 44px 44px, 44px 44px;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+}
+
+/* ── CARD ── */
+.card {
+  width: 100%;
+  max-width: 520px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  position: relative;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  animation: rise 0.55s cubic-bezier(0.22,1,0.36,1) both;
+}
+.card:hover {
+  border-color: var(--border-active);
+  box-shadow: var(--shadow-card), 0 0 48px rgba(91,127,255,0.08);
+}
+
+/* Priority accent strip – top bar + left border */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  transition: background var(--dur) var(--ease);
+}
+.card.priority-high::before   { background: linear-gradient(90deg, var(--red) 0%, #ff6b6b 100%); }
+.card.priority-medium::before { background: linear-gradient(90deg, var(--yellow) 0%, #ffd93d 100%); }
+.card.priority-low::before    { background: linear-gradient(90deg, var(--green) 0%, #48d6a8 100%); }
+.card:not(.priority-high):not(.priority-medium):not(.priority-low)::before {
+  background: linear-gradient(90deg, var(--accent) 0%, #a78bfa 50%, var(--accent-2) 100%);
+}
+
+/* Left border accent per priority */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  border-radius: var(--radius-card) 0 0 var(--radius-card);
+  transition: background var(--dur) var(--ease);
+}
+.card.priority-high::after   { background: var(--red); }
+.card.priority-medium::after { background: var(--yellow); }
+.card.priority-low::after    { background: var(--green); }
+.card:not(.priority-high):not(.priority-medium):not(.priority-low)::after { background: transparent; }
+
+.card.is-done { opacity: 0.65; }
+.card.is-done::before { background: var(--txt-3) !important; }
+.card.is-done::after  { background: var(--txt-3) !important; }
+
+/* ── HEADER ── */
+.card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 28px 24px 0 30px; /* 30px left for the ::after accent bar */
+}
+
+.checkbox-wrap { flex-shrink: 0; padding-top: 2px; }
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+.checkbox-label-text {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--txt-2);
+  letter-spacing: 0.01em;
+}
+
+input[type="checkbox"]#task-toggle {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 22px; height: 22px;
+  flex-shrink: 0;
+  border: 2px solid var(--txt-3);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+input[type="checkbox"]#task-toggle:hover { border-color: var(--accent); }
+input[type="checkbox"]#task-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px var(--accent-glow);
+}
+input[type="checkbox"]#task-toggle:checked { background: var(--accent); border-color: var(--accent); }
+input[type="checkbox"]#task-toggle:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px; top: 2px;
+  width: 7px; height: 11px;
+  border: 2.5px solid #fff;
+  border-top: none; border-left: none;
+  transform: rotate(45deg);
+}
+
+.title-group { flex: 1; min-width: 0; }
+
+.card-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 1.125rem;
+  color: var(--txt-1);
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  word-break: break-word;
+  transition: color var(--dur) var(--ease), text-decoration var(--dur) var(--ease);
+}
+.is-done .card-title { text-decoration: line-through; color: var(--txt-3); }
+
+/* Badge row + priority indicator */
+.badge-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 9px;
+}
+
+/* ── PRIORITY INDICATOR (dot + badge) ── */
+.priority-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.priority-dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.priority-high   .priority-dot { background: var(--red);    box-shadow: 0 0 6px rgba(244,64,97,0.6);  }
+.priority-medium .priority-dot { background: var(--yellow); box-shadow: 0 0 6px rgba(245,197,66,0.6); }
+.priority-low    .priority-dot { background: var(--green);  box-shadow: 0 0 6px rgba(32,201,151,0.6); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--radius-badge);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.badge-priority-high   { background: rgba(244,64,97,0.14);  color: var(--red);    border-color: rgba(244,64,97,0.25);  }
+.badge-priority-medium { background: rgba(245,197,66,0.14); color: var(--yellow); border-color: rgba(245,197,66,0.25); }
+.badge-priority-low    { background: rgba(32,201,151,0.14); color: var(--green);  border-color: rgba(32,201,151,0.25); }
+.badge-status-pending     { background: rgba(91,127,255,0.12);  color: var(--accent);   border-color: rgba(91,127,255,0.22);  }
+.badge-status-in-progress { background: rgba(249,115,22,0.12);  color: var(--accent-2); border-color: rgba(249,115,22,0.22);  }
+.badge-status-done        { background: rgba(32,201,151,0.12);  color: var(--green);    border-color: rgba(32,201,151,0.22);  }
+
+/* ── STATUS CONTROL ── */
+.status-control-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 12px;
+}
+.status-control-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--txt-3);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+select[data-testid="test-todo-status-control"] {
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237f8a9e' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border: 1px solid var(--border-active);
+  border-radius: 8px;
+  color: var(--txt-1);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  padding: 5px 30px 5px 10px;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+select[data-testid="test-todo-status-control"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--accent-glow);
+}
+select[data-testid="test-todo-status-control"]:hover { border-color: var(--accent); }
+
+/* ── DESCRIPTION + EXPAND/COLLAPSE ── */
+.description-section {
+  margin: 18px 24px 0 30px;
+  position: relative;
+}
+.collapsible-section {
+  overflow: hidden;
+  transition: max-height 0.3s var(--ease);
+}
+.collapsible-section.collapsed { max-height: 4.8em; } /* ~3 lines */
+.collapsible-section.expanded  { max-height: 999px; }
+
+.card-description {
+  font-size: 0.875rem;
+  color: var(--txt-2);
+  line-height: 1.7;
+  word-break: break-word;
+}
+.is-done .card-description { color: var(--txt-3); }
+
+/* Fade mask when collapsed */
+.collapsible-section.collapsed::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2em;
+  background: linear-gradient(to bottom, transparent, var(--surface));
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease);
+}
+.collapsible-section.expanded::after { opacity: 0; pointer-events: none; }
+
+.expand-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--accent);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 0;
+  letter-spacing: 0.02em;
+  transition: opacity var(--dur) var(--ease);
+}
+.expand-toggle:hover { opacity: 0.8; }
+.expand-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.expand-toggle svg { transition: transform 0.25s var(--ease); }
+.expand-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* ── META ROW ── */
+.meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 16px 24px 0 30px;
+}
+.meta-item { display: inline-flex; align-items: center; gap: 6px; }
+.meta-icon { color: var(--txt-3); flex-shrink: 0; }
+
+.due-date-text {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--txt-2);
+  font-family: 'DM Mono', monospace;
+}
+.meta-divider { width: 3px; height: 3px; border-radius: 50%; background: var(--txt-3); flex-shrink: 0; }
+
+.time-badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: var(--radius-badge);
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.tr-ok      { color: var(--green);  background: rgba(32,201,151,0.10); }
+.tr-soon    { color: var(--yellow); background: rgba(245,197,66,0.10); }
+.tr-overdue { color: var(--red);    background: rgba(244,64,97,0.10);  }
+.tr-done    { color: var(--txt-3);  background: rgba(69,79,97,0.15);   }
+
+/* ── OVERDUE INDICATOR ── */
+.overdue-indicator {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  margin: 8px 24px 0 30px;
+  padding: 5px 12px;
+  background: rgba(244,64,97,0.10);
+  border: 1px solid rgba(244,64,97,0.28);
+  border-radius: 8px;
+  color: var(--red);
+  font-size: 0.78rem;
+  font-weight: 600;
+  animation: pulse-red 2s infinite;
+}
+.overdue-indicator.visible { display: inline-flex; }
+@keyframes pulse-red {
+  0%,100% { box-shadow: 0 0 0 0 rgba(244,64,97,0); }
+  50%      { box-shadow: 0 0 0 4px rgba(244,64,97,0.15); }
+}
+
+/* ── TAGS ── */
+.tags-section { margin: 16px 24px 0 30px; }
+.tags-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 0.77rem;
+  font-weight: 500;
+  color: var(--txt-2);
+  letter-spacing: 0.02em;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.tag-chip::before { content: '#'; color: var(--txt-3); font-size: 0.68rem; }
+.tag-chip:hover { background: rgba(91,127,255,0.10); border-color: rgba(91,127,255,0.25); color: var(--txt-1); }
+
+/* ── FOOTER ── */
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 18px 24px;
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border);
+  background: transparent;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.action-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--accent-glow);
+}
+.btn-edit   { color: var(--txt-2); }
+.btn-edit:hover { background: var(--surface-3); border-color: var(--border-active); color: var(--txt-1); }
+.btn-delete { color: var(--red); border-color: rgba(244,64,97,0.20); }
+.btn-delete:hover { background: rgba(244,64,97,0.10); border-color: rgba(244,64,97,0.35); }
+
+/* ── EDIT FORM ── */
+.edit-form-container {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  animation: slideDown 0.22s var(--ease) both;
+}
+.edit-form-container.active { display: flex; }
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.edit-form-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--txt-1);
+  letter-spacing: -0.01em;
+  margin-bottom: 2px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.form-field label {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--txt-3);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.form-input, .form-textarea, .form-select {
+  background: var(--surface-3);
+  border: 1px solid var(--border-active);
+  border-radius: 9px;
+  color: var(--txt-1);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.875rem;
+  padding: 9px 12px;
+  width: 100%;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.form-input:focus, .form-textarea:focus, .form-select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+.form-textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+
+.form-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%237f8a9e' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+  cursor: pointer;
+}
+
+input[type="date"].form-input {
+  color-scheme: dark;
+}
+
+/* Two-column layout for priority + due date on wider screens */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.btn-save {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.btn-save:hover { background: #7093ff; border-color: #7093ff; }
+.btn-cancel { color: var(--txt-2); }
+.btn-cancel:hover { background: var(--surface-3); border-color: var(--border-active); color: var(--txt-1); }
+
+/* ── VIEW BODY (hidden during edit) ── */
+.view-body { display: block; }
+.card.is-editing .view-body { display: none; }
+.card.is-editing .card-footer { display: none; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 479px) {
+  body { padding: 16px 12px; align-items: flex-start; padding-top: 24px; }
+  .card-header  { padding: 24px 18px 0 24px; }
+  .description-section,
+  .meta-row,
+  .tags-section,
+  .overdue-indicator { margin-left: 18px; margin-right: 18px; }
+  .card-footer  { padding: 14px 18px; }
+  .card-title   { font-size: 1rem; }
+  .meta-row     { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .meta-divider { display: none; }
+  .form-row     { grid-template-columns: 1fr; }
+  .form-actions { flex-direction: column; }
+  .form-actions .action-btn { width: 100%; justify-content: center; }
+  .status-control-wrap { flex-wrap: wrap; }
+}
+@media (max-width: 359px) {
+  .card-footer { flex-direction: column; }
+  .action-btn  { width: 100%; justify-content: center; }
+}
+
+/* ── In Progress tint ── */
+.card.status-in-progress .card-title { /* subtle indicator already via badge */ }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+ 
+
+  </style>
+</head>
+<body>
+
+<article class="card priority-high" data-testid="test-todo-card" aria-label="Task card: Redesign the onboarding flow">
+
+  <!-- ═══════════ VIEW BODY ═══════════ -->
+
+  <div class="view-body">
+
+ 
+<div class="card-header">
+
+  <div class="checkbox-wrap">
+    <label class="checkbox-label" for="task-toggle">
+      <input type="checkbox" id="task-toggle" data-testid="test-todo-complete-toggle" aria-label="Mark task as complete" />
+      <span class="checkbox-label-text">Complete</span>
+    </label>
+  </div>
+
+  <div class="title-group">
+    <h2 class="card-title" data-testid="test-todo-title">Redesign the onboarding flow</h2>
+
+    <div class="badge-row">
+      <!-- Priority indicator: dot + badge -->
+      <span data-testid="test-todo-priority-indicator" class="priority-indicator" aria-label="Priority: High">
+        <span class="priority-dot" aria-hidden="true"></span>
+        <span class="badge badge-priority-high" data-testid="test-todo-priority">&#x1F534; High</span>
+      </span>
+
+      <!-- Status display badge -->
+      <span class="badge badge-status-in-progress" data-testid="test-todo-status" aria-label="Status: In Progress">In Progress</span>
+    </div>
+
+    <!-- Status control -->
+    <div class="status-control-wrap">
+      <span class="status-control-label" id="status-control-label">Status</span>
+      <select
+        data-testid="test-todo-status-control"
+        aria-labelledby="status-control-label"
+        aria-label="Change task status"
+      >
+        <option value="Pending">Pending</option>
+        <option value="In Progress" selected>In Progress</option>
+        <option value="Done">Done</option>
+      </select>
+    </div>
+  </div>
+
+</div><!-- /.card-header -->
+
+<!-- Description + expand/collapse -->
+<div class="description-section">
+  <div
+    class="collapsible-section collapsed"
+    data-testid="test-todo-collapsible-section"
+    id="desc-collapsible"
+    role="region"
+    aria-label="Task description"
+  >
+    <p class="card-description" data-testid="test-todo-description">
+      Audit the current onboarding screens, identify friction points, and deliver
+      updated wireframes with a revised copy deck by the deadline. Coordinate with
+      the copy and dev teams before sign-off. Ensure all edge cases are covered,
+      mobile responsive layouts are validated, and stakeholder feedback is incorporated
+      before the final review session with leadership.
+    </p>
+  </div>
+
+  <button
+    class="expand-toggle"
+    data-testid="test-todo-expand-toggle"
+    aria-expanded="false"
+    aria-controls="desc-collapsible"
+    type="button"
+  >
+    <span class="toggle-label">Show more</span>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="6 9 12 15 18 9"/>
+    </svg>
+  </button>
+</div>
+
+<!-- Overdue indicator -->
+<div
+  data-testid="test-todo-overdue-indicator"
+  class="overdue-indicator"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+>
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+  </svg>
+  <span class="overdue-text">Overdue</span>
+</div>
+
+<!-- Meta row -->
+<div class="meta-row" role="group" aria-label="Task dates">
+
+  <div class="meta-item">
+    <svg class="meta-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+      <line x1="16" y1="2" x2="16" y2="6"/>
+      <line x1="8" y1="2" x2="8" y2="6"/>
+      <line x1="3" y1="10" x2="21" y2="10"/>
+    </svg>
+    <time class="due-date-text" data-testid="test-todo-due-date" id="due-date-display" datetime="2026-04-16T18:00:00Z" aria-label="Due date: April 16 2026">Due Apr 16, 2026</time>
+  </div>
+
+  <div class="meta-divider" aria-hidden="true"></div>
+
+  <div class="meta-item">
+    <svg class="meta-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="10"/>
+      <polyline points="12 6 12 12 16 14"/>
+    </svg>
+    <time class="time-badge tr-ok" data-testid="test-todo-time-remaining" id="time-remaining-el" aria-live="polite" aria-atomic="true" aria-label="Time remaining: calculating">Calculating&hellip;</time>
+  </div>
+
+</div>
+
+<!-- Tags -->
+<div class="tags-section">
+  <ul class="tags-list" data-testid="test-todo-tags" role="list" aria-label="Task tags">
+    <li class="tag-chip" data-testid="test-todo-tag-work"   aria-label="Tag: work">work</li>
+    <li class="tag-chip" data-testid="test-todo-tag-urgent" aria-label="Tag: urgent">urgent</li>
+    <li class="tag-chip"                                     aria-label="Tag: design">design</li>
+  </ul>
+</div>
+
+<!-- Footer -->
+<div class="card-footer">
+  <button class="action-btn btn-edit"   data-testid="test-todo-edit-button"   type="button" aria-label="Edit task">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+    </svg>
+    Edit
+  </button>
+  <button class="action-btn btn-delete" data-testid="test-todo-delete-button" type="button" aria-label="Delete task">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="3 6 5 6 21 6"/>
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+      <path d="M10 11v6"/><path d="M14 11v6"/>
+      <path d="M9 6V4h6v2"/>
+    </svg>
+    Delete
+  </button>
+</div>
+ 
+
+  </div><!-- /.view-body -->
+
+  <!-- ═══════════ EDIT FORM ═══════════ -->
+
+  <div class="edit-form-container" data-testid="test-todo-edit-form" role="dialog" aria-label="Edit task" aria-modal="false">
+
+ 
+<p class="edit-form-title">Edit Task</p>
+
+<div class="form-field">
+  <label for="edit-title">Title</label>
+  <input
+    type="text"
+    id="edit-title"
+    class="form-input"
+    data-testid="test-todo-edit-title-input"
+    placeholder="Task title…"
+    autocomplete="off"
+  />
+</div>
+
+<div class="form-field">
+  <label for="edit-description">Description</label>
+  <textarea
+    id="edit-description"
+    class="form-textarea"
+    data-testid="test-todo-edit-description-input"
+    placeholder="Task description…"
+  ></textarea>
+</div>
+
+<div class="form-row">
+  <div class="form-field">
+    <label for="edit-priority">Priority</label>
+    <select id="edit-priority" class="form-select" data-testid="test-todo-edit-priority-select">
+      <option value="Low">Low</option>
+      <option value="Medium">Medium</option>
+      <option value="High" selected>High</option>
+    </select>
+  </div>
+
+  <div class="form-field">
+    <label for="edit-due-date">Due Date</label>
+    <input
+      type="date"
+      id="edit-due-date"
+      class="form-input"
+      data-testid="test-todo-edit-due-date-input"
+    />
+  </div>
+</div>
+
+<div class="form-actions">
+  <button class="action-btn btn-cancel" data-testid="test-todo-cancel-button" type="button" aria-label="Cancel editing">Cancel</button>
+  <button class="action-btn btn-save"   data-testid="test-todo-save-button"   type="button" aria-label="Save changes">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    Save
+  </button>
+</div>
+ 
+
+  </div><!-- /.edit-form-container -->
+
+</article>
+
+<script>
+'use strict';
+
+/* ── STATE ── */
+var state = {
+  title:       'Redesign the onboarding flow',
+  description: 'Audit the current onboarding screens, identify friction points, and deliver updated wireframes with a revised copy deck by the deadline. Coordinate with the copy and dev teams before sign-off. Ensure all edge cases are covered, mobile responsive layouts are validated, and stakeholder feedback is incorporated before the final review session with leadership.',
+  priority:    'High',
+  status:      'In Progress',
+  dueDate:     '2026-04-16',
+  dueISO:      '2026-04-16T18:00:00Z',
+};
+
+/* Cache for restored values when cancel is clicked */
+var savedState = Object.assign({}, state);
+
+/* ── ELEMENT REFS ── */
+var card            = document.querySelector('[data-testid="test-todo-card"]');
+var checkbox        = document.querySelector('[data-testid="test-todo-complete-toggle"]');
+var titleEl         = document.querySelector('[data-testid="test-todo-title"]');
+var descEl          = document.querySelector('[data-testid="test-todo-description"]');
+var priorityBadgeWrap = document.querySelector('[data-testid="test-todo-priority-indicator"]');
+var priorityBadge   = document.querySelector('[data-testid="test-todo-priority"]');
+var statusBadge     = document.querySelector('[data-testid="test-todo-status"]');
+var statusControl   = document.querySelector('[data-testid="test-todo-status-control"]');
+var timeBadge       = document.querySelector('[data-testid="test-todo-time-remaining"]');
+var dueDateEl       = document.querySelector('[data-testid="test-todo-due-date"]');
+var overdueEl       = document.querySelector('[data-testid="test-todo-overdue-indicator"]');
+var overdueText     = overdueEl.querySelector('.overdue-text');
+var collapsible     = document.querySelector('[data-testid="test-todo-collapsible-section"]');
+var expandToggle    = document.querySelector('[data-testid="test-todo-expand-toggle"]');
+var toggleLabel     = expandToggle.querySelector('.toggle-label');
+var editFormWrap    = document.querySelector('[data-testid="test-todo-edit-form"]');
+var editBtn         = document.querySelector('[data-testid="test-todo-edit-button"]');
+var deleteBtn       = document.querySelector('[data-testid="test-todo-delete-button"]');
+var saveBtn         = document.querySelector('[data-testid="test-todo-save-button"]');
+var cancelBtn       = document.querySelector('[data-testid="test-todo-cancel-button"]');
+var editTitleInput  = document.querySelector('[data-testid="test-todo-edit-title-input"]');
+var editDescInput   = document.querySelector('[data-testid="test-todo-edit-description-input"]');
+var editPriority    = document.querySelector('[data-testid="test-todo-edit-priority-select"]');
+var editDueDate     = document.querySelector('[data-testid="test-todo-edit-due-date-input"]');
+
+var timerID = null;
+
+/* ─────────── TIME LOGIC ─────────── */
+function calcTimeRemaining(dueISO, isDone) {
+  if (isDone) return { text: 'Completed', cls: 'tr-done', overdue: false };
+
+  var due  = new Date(dueISO).getTime();
+  var now  = Date.now();
+  var diff = due - now;
+  var abs  = Math.abs(diff);
+  var mins  = Math.floor(abs / 60000);
+  var hours = Math.floor(abs / 3600000);
+  var days  = Math.floor(abs / 86400000);
+
+  if (diff > 0) {
+    if (mins < 1)   return { text: 'Due now!',                                                    cls: 'tr-overdue', overdue: false };
+    if (hours < 1)  return { text: 'Due in ' + mins + (mins === 1 ? ' minute' : ' minutes'),     cls: 'tr-soon',    overdue: false };
+    if (hours < 24) return { text: 'Due in ' + hours + (hours === 1 ? ' hour' : ' hours'),       cls: 'tr-soon',    overdue: false };
+    if (days === 1) return { text: 'Due tomorrow',                                                cls: 'tr-soon',    overdue: false };
+                    return { text: 'Due in ' + days + (days === 1 ? ' day' : ' days'),           cls: 'tr-ok',      overdue: false };
+  } else {
+    if (mins < 60)  return { text: 'Overdue by ' + mins + (mins === 1 ? ' min' : ' mins'),       cls: 'tr-overdue', overdue: true };
+    if (hours < 24) return { text: 'Overdue by ' + hours + (hours === 1 ? ' hour' : ' hours'),   cls: 'tr-overdue', overdue: true };
+                    return { text: 'Overdue by ' + days + (days === 1 ? ' day' : ' days'),       cls: 'tr-overdue', overdue: true };
+  }
+}
+
+function updateTimeDisplay() {
+  var isDone = (state.status === 'Done');
+  var r = calcTimeRemaining(state.dueISO, isDone);
+
+  timeBadge.textContent = r.text;
+  timeBadge.className   = 'time-badge ' + r.cls;
+  timeBadge.setAttribute('aria-label', 'Time remaining: ' + r.text);
+
+  /* Overdue indicator */
+  if (r.overdue) {
+    overdueEl.classList.add('visible');
+    overdueText.textContent = 'Overdue';
+  } else {
+    overdueEl.classList.remove('visible');
+  }
+}
+
+function startTimer() {
+  clearInterval(timerID);
+  updateTimeDisplay();
+  timerID = setInterval(updateTimeDisplay, 30000);
+}
+
+/* ─────────── PRIORITY VISUALS ─────────── */
+var PRIORITY_BADGE_CLASS = {
+  High:   'badge badge-priority-high',
+  Medium: 'badge badge-priority-medium',
+  Low:    'badge badge-priority-low',
+};
+var PRIORITY_EMOJI = { High: '🔴', Medium: '🟡', Low: '🟢' };
+var PRIORITY_CARD_CLASS = { High: 'priority-high', Medium: 'priority-medium', Low: 'priority-low' };
+
+function applyPriorityVisuals(priority) {
+  /* Card class for top/left accent */
+  card.classList.remove('priority-high', 'priority-medium', 'priority-low');
+  card.classList.add(PRIORITY_CARD_CLASS[priority] || 'priority-low');
+
+  /* Badge */
+  priorityBadge.className = PRIORITY_BADGE_CLASS[priority];
+  priorityBadge.textContent = PRIORITY_EMOJI[priority] + ' ' + priority;
+  priorityBadgeWrap.setAttribute('aria-label', 'Priority: ' + priority);
+
+  /* Priority dot inherits via .priority-X on card */
+}
+
+/* ─────────── STATUS VISUALS ─────────── */
+var STATUS_BADGE_CLASS = {
+  'Pending':     'badge badge-status-pending',
+  'In Progress': 'badge badge-status-in-progress',
+  'Done':        'badge badge-status-done',
+};
+
+function applyStatusVisuals(status) {
+  statusBadge.className = STATUS_BADGE_CLASS[status] || STATUS_BADGE_CLASS['Pending'];
+  statusBadge.textContent = status;
+  statusBadge.setAttribute('aria-label', 'Status: ' + status);
+
+  var isDone = (status === 'Done');
+  card.classList.toggle('is-done', isDone);
+  checkbox.checked = isDone;
+  statusControl.value = status;
+
+  updateTimeDisplay();
+}
+
+/* ─────────── FULL RENDER ─────────── */
+function renderCard() {
+  titleEl.textContent = state.title;
+  descEl.textContent  = state.description;
+
+  applyPriorityVisuals(state.priority);
+  applyStatusVisuals(state.status);
+
+  /* Due date display */
+  var d = new Date(state.dueISO);
+  var formatted = 'Due ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  dueDateEl.textContent = formatted;
+  dueDateEl.setAttribute('datetime', state.dueISO);
+
+  /* Check if description needs expand/collapse */
+  checkExpandNeeded();
+
+  startTimer();
+}
+
+/* ─────────── EXPAND / COLLAPSE ─────────── */
+var COLLAPSE_THRESHOLD = 160; /* chars */
+
+function checkExpandNeeded() {
+  var long = state.description.length > COLLAPSE_THRESHOLD;
+  expandToggle.style.display = long ? 'inline-flex' : 'none';
+  if (!long) {
+    collapsible.classList.remove('collapsed');
+    collapsible.classList.add('expanded');
+  }
+}
+
+expandToggle.addEventListener('click', function () {
+  var expanded = expandToggle.getAttribute('aria-expanded') === 'true';
+  if (expanded) {
+    collapsible.classList.remove('expanded');
+    collapsible.classList.add('collapsed');
+    expandToggle.setAttribute('aria-expanded', 'false');
+    toggleLabel.textContent = 'Show more';
+  } else {
+    collapsible.classList.remove('collapsed');
+    collapsible.classList.add('expanded');
+    expandToggle.setAttribute('aria-expanded', 'true');
+    toggleLabel.textContent = 'Show less';
+  }
+});
+
+/* Keyboard: Space/Enter on expand toggle */
+expandToggle.addEventListener('keydown', function (e) {
+  if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    expandToggle.click();
+  }
+});
+
+/* ─────────── CHECKBOX ─────────── */
+checkbox.addEventListener('change', function () {
+  state.status = checkbox.checked ? 'Done' : 'Pending';
+  applyStatusVisuals(state.status);
+  statusControl.value = state.status;
+});
+
+/* ─────────── STATUS CONTROL ─────────── */
+statusControl.addEventListener('change', function () {
+  state.status = statusControl.value;
+  applyStatusVisuals(state.status);
+});
+
+/* ─────────── EDIT MODE ─────────── */
+function openEditMode() {
+  savedState = Object.assign({}, state);
+
+  /* Populate form */
+  editTitleInput.value   = state.title;
+  editDescInput.value    = state.description;
+  editPriority.value     = state.priority;
+  editDueDate.value      = state.dueDate;
+
+  card.classList.add('is-editing');
+  editFormWrap.classList.add('active');
+
+  /* Focus first field */
+  setTimeout(function () { editTitleInput.focus(); }, 50);
+}
+
+function closeEditMode(restore) {
+  if (restore) {
+    Object.assign(state, savedState);
+    renderCard();
+  }
+  card.classList.remove('is-editing');
+  editFormWrap.classList.remove('active');
+
+  /* Return focus to edit button */
+  setTimeout(function () { editBtn.focus(); }, 50);
+}
+
+editBtn.addEventListener('click', openEditMode);
+
+saveBtn.addEventListener('click', function () {
+  var newTitle = editTitleInput.value.trim();
+  if (!newTitle) {
+    editTitleInput.focus();
+    editTitleInput.setCustomValidity('Title is required');
+    editTitleInput.reportValidity();
+    return;
+  }
+  editTitleInput.setCustomValidity('');
+
+  state.title       = newTitle;
+  state.description = editDescInput.value.trim();
+  state.priority    = editPriority.value;
+
+  /* Update due date */
+  if (editDueDate.value) {
+    state.dueDate = editDueDate.value;
+    state.dueISO  = editDueDate.value + 'T18:00:00Z';
+  }
+
+  renderCard();
+  closeEditMode(false);
+});
+
+cancelBtn.addEventListener('click', function () {
+  closeEditMode(true);
+});
+
+/* Trap focus within edit form (Tab / Shift+Tab) */
+editFormWrap.addEventListener('keydown', function (e) {
+  if (e.key !== 'Tab') return;
+  var focusable = Array.from(editFormWrap.querySelectorAll(
+    'input, textarea, select, button, [tabindex]:not([tabindex="-1"])'
+  )).filter(function (el) { return !el.disabled; });
+  var first = focusable[0];
+  var last  = focusable[focusable.length - 1];
+
+  if (e.shiftKey) {
+    if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+  } else {
+    if (document.activeElement === last)  { e.preventDefault(); first.focus(); }
+  }
+});
+
+/* Escape closes edit */
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && card.classList.contains('is-editing')) {
+    closeEditMode(true);
+  }
+});
+
+/* ─────────── DELETE ─────────── */
+deleteBtn.addEventListener('click', function () {
+  if (confirm('Delete this task?')) {
+    card.style.animation = 'none';
+    card.style.transition = 'opacity 0.3s, transform 0.3s';
+    card.style.opacity = '0';
+    card.style.transform = 'translateY(12px)';
+    setTimeout(function () { card.remove(); }, 300);
+  }
+});
+
+/* ─────────── INIT ─────────── */
+renderCard();
+</script>
+
+</body>
+</html>
